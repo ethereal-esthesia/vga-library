@@ -1,0 +1,137 @@
+*** = Needs to be done next
+  * = Done
+  - = Repeat or supported by singlge DJGPP function calls
+
+  Real-mode memory access routines
+  --------------------------------
+  
+  copy rm string (rm address, c-string)
+***reserve rm memory (block size) - returns 1 for error
+  
+ *real mode to flat conversion
+ *flat model to real mode conversion
+  
+ -put data to rm = putdos or something
+ -get data from rm = getdos or something
+ *put bit of data to rm = putdosb/w/d or something
+ *get bit of data from rm = getdosb/w/d or something
+ -registers = regs
+ -dos call = int(21...)
+ -port read = inportb/w/d
+ -port write = outportb/w/d
+  
+  
+  Linear memory access routines
+  -----------------------------
+  
+  set up linear buffer
+  free up linear stuff
+  
+  
+  Mode Setting
+  ------------
+     
+  getbiosinfo
+   *vga - 1bh - get BIOS capabilities
+            To show that desired mode is available, check the supported modes field and then check that available memory meets req. since these two things can not easily be otherwise verified
+    vbe - 4f00h - get BIOS capabilities
+          4f01h - get information on desired mode
+  
+  getmode
+   *vga - 0fh
+    vbe - 4f03h
+  
+  save/retrieve mode attributes
+   *vga - 1Ch - get retrieve VGA settings
+            original mode must be set before-hand
+            11h - init extra scanline modes which are determined by BIOS info call
+            call restore VGA settings function INT 10: 1Ch 
+            restore screen text at appropriate address if in text mode, clear buffer if in graphics mode
+    vbe - 4f04h
+            original mode must be set before-hand
+            palette must be restored independantly for as many colors as can be set for that mode
+            * does this work for vga modes? - probably preferable to use vga call when possible as it is better supported
+
+  setmode
+   *vga - 00h
+    vbe - 4f02h
+          4f02h w/modified crtc infoblock for dblscan modes and altered resolutions and refresh rates (vbe 3.0 and higher)
+
+  mode modifying routines
+   *vga - unchain port 3c4 - chain-4 off, 3d4 - dbl word mode off, 3d4 - word mode off
+          squareaspectratio - various ports
+          dblscanoff - port 3d4
+          dblscanon - port 3d4
+          4-bit color mode init routine - port 3ceh
+    vbe - 4f0bh (vbe 3.0 and higher) dynamically modify refresh rate and get refresh rates available
+          4708h - 00h - get palette bpp format (6 or 8)
+          4708h - 01h - set palette bpp format (6 or 8), returns bpp resulting
+  
+
+  Memory page routines
+  --------------------
+
+  set active memory
+ ***vga - 3c4h (set active plane|s)
+    vbe - 4f07h (set active memory bank or "window")
+  
+  set active display
+   *vga - port 3d4h set immediately w/address
+         ***port 0x3da vertical refresh indicator
+    vbe - 4f07h - 00h (vbe 1.1 and higher) set immediately w/x, y
+          4f07h - 80h (vbe 2.0 and higher) set during retrace w/x, y
+          4f07h - 82h (vbe 3.0 and higher) set during retrace w/address  - superior compatibility to 08h
+          4f07h - 02h (vbe 3.0 and higher) schedule set w/address - triple buffering
+            4f07h - 04h (vbe 3.0 and higher) get scheduled set status
+
+
+  8-bit color palette functions
+  -----------------------------
+
+  vbeSetPalette( unsigned short startIndex, unsigned short entries, unsigned long* palette )
+   *vga - 1012h, or multiple writes to port 3c8h
+           -port 0x3da vertical refresh indicator
+    vbe - 4709h - 00 (vbe 2.0 and higher)
+          4709h - 80 (vbe 2.0 and higher) set during retrace
+    
+  Notes:
+    Each of these functions will follow the original BIOS specs as closely as possible and will perform only a basic BIOS call
+    VGA functions will store error codes in VGA_RETURN_CODE and VBE functions in VBE_RETURN_CODE
+      For functions that would not ordinarily have a return code, this could be set to zero
+    All other return information should be accessable through the function call
+    
+    
+  Text Mode Routines
+  ------------------
+  
+  -palette mods, mode set and paging done through vga and vbe
+  -printf in color and window resizing done through conio
+  
+  DOS window
+ ***there are some addresses that store screen size information that might make gfx modes display text properly and alter ordinary modes
+  
+***int getDosAttrib();
+  
+  attributeToFgColor
+  attributeToBgColor
+  fgBgColorToAttribute(fg, bg)
+  TEXT_BLINK_FLAG = 0x80
+  
+  void setTextBlinkState( int t );
+  int getTextBlinkState();
+  
+  get/set ANSI screen mode info
+  directly modify screen size without ansi.sys if ansi.sys is not available
+  
+ *store/retrieve screen text on page 1 for current mode (since a later set mode will likely destroy the text that used to be there)
+  
+?*change text palette for any text mode not supported by vga palette routines
+  
+  
+  
+  Things conio might already do:
+  
+    show any character at any position without screen-feed with conio attrib?
+   
+    set/get cursor
+  
